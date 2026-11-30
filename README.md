@@ -1,83 +1,44 @@
-# Antigravity Context Attachment Manager
+# Antigravity 上下文素材管理器
 
-**CAM 0.5.0 · Windows 桌面插件 · MIT**
+**CAM 0.6.0 · Windows 桌面插件 · MIT 许可证**
 
-需要分析本地图片、视频、音频或 PDF 时，把**路径**发给主会话，由一次性的 `cam-media` 子 Agent 读取原件，只把文字分析带回主会话。后续追问如果凭已有分析就能回答，主 Agent 不必再次读取文件。
+把本地图片、视频、音频或 PDF 交给独立子代理读取，只把文字分析带回主会话。「上下文素材」面板按会话轮次保留原件引用，方便预览和重新打开。
 
-CAM 使用 Antigravity 的原生子 Agent、文件读取工具和请求流程。**不反代、不接管模型端点、不解密或改写模型请求。** 素材库只记录原件引用；可选的上行统计只读本机已有的 V2Ray/Xray 计数器。
+## 安装与使用
 
-## 快速开始
+需要 Windows、Python 3.10+，以及支持插件、钩子、自定义子代理和 MCP 应用的 Antigravity 桌面版。在仓库目录打开 PowerShell，选择一种安装范围。
 
-需要 Windows、Python 3.10+，以及支持插件、Hooks、自定义子 Agent 和 MCP Apps 的 Antigravity 桌面客户端。
+```powershell
+# 当前用户全局安装
+.\install.ps1 -Global
 
-1. 克隆或下载本仓库，在仓库目录里打开 PowerShell。
-2. 选择一种安装范围：
+# 仅安装到指定工作区
+.\install.ps1 -Workspace 'D:\your-workspace'
+```
 
-   ```powershell
-   # 当前用户全局安装
-   .\install.ps1 -Global
+如果 `python` 不在 PATH，在安装命令后加 `-Python 'C:\path\to\python.exe'`。
 
-   # 或者：仅安装到一个已存在的工作区
-   .\install.ps1 -Workspace 'D:\your-workspace'
-   ```
+完全退出并重新打开 Antigravity，然后将**纯文本绝对路径**和问题发给主会话。请用路径提交素材，聊天附件和文件引用会走 Antigravity 自己的处理流程。
 
-   如果 `python` 不在 PATH，在同一条安装命令后加 `-Python 'C:\path\to\python.exe'`。同一个工作区建议只用一种安装范围，避免同时加载不同版本。
-3. 完全退出并重新打开 Antigravity。向主会话发送**纯文本绝对路径**，例如：
+> 请分析 D:/media/sample.mp4，按时间顺序总结三个关键画面。
 
-   > 请分析 D:/media/sample.mp4，按时间顺序总结三处关键画面。
+打开「插件 → 上下文素材」查看当前会话的归档，也可以切换到历史会话。预览和打开素材时会访问原路径。已有文字分析足够时，可以直接追问。
 
-   不要拖入文件，也不要使用聊天框的附件或文件引用功能。这些入口不受 CAM 的读取 Hook 控制。
-4. 打开「插件 → 上下文素材」。面板默认跟随 Antigravity 当前会话；也可以从下拉框选择历史会话。后续可以直接基于子 Agent 返回的文字追问，不需要再发路径。
-
-## 选择素材读取模式
-
-打开「上下文素材 → 素材读取模式」：
+## 素材读取模式
 
 | 模式 | 行为 |
 | --- | --- |
-| **省流模式（默认）** | 主 Agent 必须委派 `cam-media` 检查媒体；直接读受支持的媒体时，Hook 会拦截。 |
-| **原生模式** | 允许已确认的主 Agent 直接调用 Antigravity 原生读取工具。适合需要主 Agent 直接理解画面、时间轴或文档布局时。 |
-| **临时放行指定素材** | 在省流模式下，打开目标 Antigravity 主会话，粘贴一个存在的素材绝对路径并点击「放行一次」。然后在该原生会话中明确让主 Agent 直接读这一绝对路径。授权只匹配该会话和原件路径，5 分钟有效，在首次匹配的读取尝试时即消耗，即使原生读取失败也不会自动重试。 |
+| **省流模式（默认）** | 使用一次性的 `cam-media` 子代理读取原件并返回文字。每个子代理只读一份素材。实际可读格式取决于 Antigravity 和所选模型。 |
+| **原生模式** | 主代理可直接读取用户授权的素材。面板归档的是经验证的子代理读取记录。 |
+| **放行一次** | 在省流模式下，打开目标主会话，在面板填入原件的绝对路径并点击「放行一次」，再请主代理直接读取该路径。授权只匹配该会话和路径，5 分钟内首次尝试时消耗。 |
 
-省流和原生是**全局**设置，切换时会撤销未用的临时放行。每个会话一次只保留一项放行，可手动撤销；仅浏览历史归档不会把授权授予那个历史会话。切回省流只能约束今后的工具调用，不能清除已经进入原生主上下文的原件。原生直读不计入仅归档子 Agent 成功读取的素材库。
+省流和原生模式全局生效，切换时会撤销未使用的临时授权。源码、Markdown、CSV 等普通文本照常读取。
 
-## 素材如何与主会话隔离
+## 可选的上行统计
 
-下面是默认省流模式的流程：
+面板可以显示主代理和子代理在模型调用窗口内的上行估算。启用时，CAM 读取本机 V2Ray/Xray 的 Metrics 出站计数。共享出站可能计入其他流量，因此这些估算仅适合观察趋势。
 
-```text
-主 Agent 收到本地文件分析任务
-├─ 源码、Markdown、CSV 等普通文本 → 原生读取，正常放行
-└─ 图片、视频、音频、PDF、二进制 Office 文档
-   ├─ 正常路径：主 Agent 直接调用原生 invoke_subagent（cam-media）
-   └─ 兜底路径：主 Agent 直接调用 read_file / view_file
-                 → PreToolUse 拦截，并提示改由 cam-media 读取
-                             ↓
-              独立子 Agent 上下文读取一个原件，只返回文字
-                             ↓
-              主 Agent 使用该结果继续任务，不把原件带回主上下文
-```
-
-- **一次一份素材。** `cam-media` 只允许一次媒体读取，不能继续委派。多份素材按顺序分别读取；身份无法验证或读取失败时报告限制，不循环创建子 Agent，也不换工具绕开拦截。CAM 按本地路径和扩展名识别媒体，实际可读格式取决于客户端的原生读取工具和所选模型。
-- **一次读取，最多一次读后模型调用。** CAM 放行一轮必要的推理来生成最终文字；额外的 Hook 可见调用会被阻止，即使关闭了流量采样。如果原生流程还需要额外推理才能完成，可能拿不到完整结果；可以改用临时放行或原生模式。**这不是一次网络上传的承诺**：客户端内部的重试、分片、缓存和媒体重发不受 Hook 控制。
-- **用完不复用。** 子 Agent 完成且结果送达后，如原生 `manage_subagents` 可用，主 Agent 按精确 ID 终止对应子 Agent，不影响其他任务。已确认结束的子 Agent 如果被再次唤醒，Hook 会在下一次模型调用前终止它。确实需要重新检查原件时，才启动新的 `cam-media`。
-- **不是安全沙箱。** Hook 只覆盖已配置的原生工具；不控制手动附件，也不删除 Antigravity 自己的会话记录、日志或缓存。子 Agent 读取素材时，Antigravity 仍可按原生流程把它发给模型服务。
-
-## 看懂「上下文素材」面板
-
-| 界面 | 展示内容 |
-| --- | --- |
-| 上方流量栏 | 最新记录轮次，以及该轮「主 Agent」「子 Agent」各自的上行估算。没有素材的纯文字轮次也可显示流量。 |
-| 每轮素材标题 | 该轮轮次；有采样记录时，同时显示主、子 Agent 的上行。 |
-| 素材卡片 | 经验证的子 Agent 成功读取的原件，归到发起委派的主会话轮次。图片按需从原件读取缩略图；点击卡片使用 Windows 默认应用打开原件。 |
-
-会话选择器旁的「删除归档」会清除该会话在 CAM 中的素材引用、别名和流量记录，不影响 Antigravity 原生对话或素材原件。同一会话之后有新读取或新采样时，可以重新产生归档。
-
-素材编号只是本地索引，不会自动把文件附加到对话。CAM 不备份原件、不建预览缓存；原件移动或删除后，旧路径无法预览或打开。素材卡片说明原件**被读取**，不是已上传该原件的证明。
-
-## 可选：查看 V2Ray / Xray 上行
-
-不需要准备计数器就能使用素材隔离和素材库。需要看流量时，使用现有 V2Ray/Xray 核心已经开放在 IPv4 回环地址上的 Metrics 接口。CAM 默认读取 `127.0.0.1:10812` 的 `/debug/vars`，取 JSON 字段 `stats.outbound.proxy.uplink`。如果端口或出站标签不同，在 `%LOCALAPPDATA%\antigravity-context-attachment-manager\traffic.json` 使用实际值：
+默认使用 `127.0.0.1:10812/debug/vars` 和 `proxy` 出站标签。可在 `%LOCALAPPDATA%\antigravity-context-attachment-manager\traffic.json` 调整配置。
 
 ```json
 {
@@ -87,59 +48,23 @@ CAM 使用 Antigravity 的原生子 Agent、文件读取工具和请求流程。
 }
 ```
 
-`outboundTag` 是计数器中的出站标签，不是域名过滤器。CAM 不启动或配置代理，不变更系统代理或路由，也不自行过滤 Google 流量。设 `"enabled": false` 可关闭采样，不影响素材读取和归档。
-
-**这些数字是模型调用窗口内的出站计数增量，不是各 Agent 的精确请求字节数。** 共享出站标签可能计入其他会话或进程的流量，窗口外的传输也不在统计里。发生并发、计数回退或重置、采样边界缺失、接口不可用时，面板标出原因，不用 `0` 冒充未知；若有能独立采样的窗口，会单独显示那部分估算。因此不要用面板数字推算精确节省比例，也不要用一次纯文字轮次的计数来断定原件有没有被原生客户端重传。
-
-## 更新与本地数据
-
-更新 0.5.0 原生版时，按原安装范围重跑 `install.ps1`，再完全重启 Antigravity。安装器不改桌面快捷方式、启动环境变量或旧代理配置。如果仍在使用早期反代版，请先停用旧插件，在干净的插件目录中安装本版，并改用 Antigravity 的官方入口启动。不要直接覆盖旧反代版的插件目录。
-
-CAM 的本地数据放在 `%LOCALAPPDATA%\antigravity-context-attachment-manager`。`attachments.sqlite3` 保存素材引用，`usage.sqlite3` 保存调用窗口、计数记录、读取模式和临时授权。`transcripts.sqlite3` 是可重建的派生索引，只记录轮次锚点／哈希、子 Agent 启动与结束标识及日志进度，不缓存正文或素材。面板按原生会话 ID 关联记录，不恢复旧版会话映射，也不导入旧反代统计或未经子 Agent 验证的素材。不会自动删除旧数据。
-
-## 长日志与 Hook 开销
-
-轮次匹配不再受单文件 8 MiB 限制。CAM 优先使用完整日志，逐行解析并保存读取偏移；下次只处理追加的内容。冷启动扫描按时间预算分批推进，不把尚未完成索引的完整日志误算成紧凑日志。日志被替换、截断或检测到已索引内容变化时重建；未写完的末行等待下次更新；为避免内存暴涨，超过 16 MiB 的单条记录会跳过。全部操作只读原生日志。
-
-SQLite 表结构只在初次创建或迁移时初始化；已有归属的调用结束时不再重复查询会话或轮次，不再为关闭采样且没有待结算调用的情况申请写锁。有效的统计窗口继续保留前后两次计数，Python 进程启动以及启用 Metrics 后的本地 HTTP 请求开销仍在。
-
-运行 `python tests/benchmark_hooks.py` 可复现本地基准（合成日志，不发送模型请求）。一次 Windows 测量中，64.14 MiB 日志冷索引约 137 ms，热查询中位数约 0.8 ms，追加一行后约 2.8 ms。包含 Python 进程启动时，关闭 Metrics 的前/后 Hook 中位数约 67/66 ms；启用模拟回环 Metrics 时约 108/107 ms。这不是实际 Antigravity 端到端延迟。
+将 `enabled` 设为 `false` 可关闭采样，素材隔离和归档仍可使用。
 
 ## 卸载
 
-完全退出 Antigravity，在仓库目录里按安装范围运行其中一条：
+完全退出 Antigravity，在仓库目录按安装范围执行对应命令。加 `-WhatIf` 可先预览。
 
 ```powershell
-# 全局安装
 .\uninstall.ps1 -Global
-
-# 工作区安装：填入当初安装时使用的目录
 .\uninstall.ps1 -Workspace 'D:\your-workspace'
 ```
 
-在命令末尾加 `-WhatIf` 可以先预览，不改动文件。全局卸载会移除全局插件、CAM 自己的注册项（包括旧版的启动 Sidecar 注册）以及 CAM 遗留的配置临时文件；工作区卸载只移除指定工作区的插件，不改全局配置。如果装过多个范围，请分别运行对应命令，脚本不会扫描其他工作区。
+**卸载会清除所有 CAM 安装共享的本地目录** `%LOCALAPPDATA%\antigravity-context-attachment-manager`，包括素材归档、流量记录和采样配置。素材原件和 Antigravity 会话会保留。
 
-**两种卸载命令都会永久删除 `%LOCALAPPDATA%\antigravity-context-attachment-manager`**，包括素材引用记录、流量统计、`traffic.json` 和旧缓存。这个目录由全局和所有工作区安装共享，因此其他尚未卸载的 CAM 实例也会失去这些记录。也会清理 `%USERPROFILE%\.gemini\antigravity` 下精确匹配 CAM 的 MCP 缓存（`_media` 和旧版 `_attachments`）、`plugin_data` 和旧版 `sidecar_data`。只剩数据或缓存、没有插件或注册项时，也可以用 `-Global` 清理；如果还有 CAM 安装启用，Antigravity 可能重新创建运行时目录。素材原件、Antigravity 原生会话、其他插件、系统代理、启动环境变量和桌面快捷方式不会被修改。
-
-如果只剩空的安装目录，卸载脚本也能清理；目录里还有文件但缺少能确认 CAM 身份的 `plugin.json` 时，脚本会停止，避免误删。
-
-## 排查与验证
-
-| 现象 | 先检查什么 |
-| --- | --- |
-| 主 Agent 没有调用 `cam-media` | 安装后是否完全重启、是否打开了对应工作区；确认发送的是纯文本绝对路径，而不是聊天附件。 |
-| 面板没有新增素材 | 读取是否成功，是否由 `cam-media` 执行，面板是否选中了对应的主会话。 |
-| 卡片能看见但打不开 | 原件是否还在原路径，以及 Windows 是否关联了该格式的默认应用。 |
-| 流量显示「计数不可用」 | 确认现有核心的 `/debug/vars` 在本机可读、出站计数已启用，且端口和标签与 `traffic.json` 一致。 |
-
-0.5.0 桌面回归覆盖了图片直接委派、主 Agent 直接读图被拦截、普通文本放行和 PDF 子 Agent 读取。一次合成视频回归中，第 9 轮只有子 Agent 读取并归档了 **52.1 MiB** 的视频，随后该子 Agent 被终止；第 11 轮的纯文字追问没有调用工具或新建子 Agent，主 Agent 窗口的出站估算约为 **4.93 MiB**。这验证了追问时没有再次调用读取工具，**不是**对原生客户端网络载荷的验证。
-
-运行项目测试：
+## 测试与参考
 
 ```powershell
 python -m unittest discover -s tests -v
 ```
 
-参考文档：[Antigravity Hooks](https://antigravity.google/docs/hooks/) · [Antigravity 自定义子 Agent](https://antigravity.google/docs/subagents/) · [Xray Metrics](https://xtls.github.io/en/config/metrics.html)
-
-许可证：[MIT](LICENSE)
+[Antigravity 钩子](https://antigravity.google/docs/hooks/) · [Antigravity 自定义子代理](https://antigravity.google/docs/subagents/) · [Xray 指标配置](https://xtls.github.io/en/config/metrics.html) · [MIT 许可证](LICENSE)

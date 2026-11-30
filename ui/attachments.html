@@ -665,7 +665,7 @@ async function connect() {
   if (initializing) return;
   initializing = true;
   try {
-    const hello = await request("ui/initialize", { appInfo: { name: "上下文素材", version: "0.5.0" }, appCapabilities: {}, protocolVersion: "2026-01-26" });
+    const hello = await request("ui/initialize", { appInfo: { name: "上下文素材", version: "0.6.0" }, appCapabilities: {}, protocolVersion: "2026-01-26" });
     theme(hello.hostContext || {});
     post({ method: "ui/notifications/initialized" });
     bridgeReady = true;

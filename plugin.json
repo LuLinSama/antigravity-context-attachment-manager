@@ -1,7 +1,7 @@
 {
   "$schema": "https://antigravity.google/schemas/v1/plugin.json",
   "name": "antigravity-context-attachment-manager",
-  "displayName": "Context Attachment Manager",
-  "description": "Isolate native Antigravity media reads and observe local uplink counters.",
-  "version": "0.5.0"
+  "displayName": "上下文素材管理器",
+  "description": "Windows 上的 Antigravity 上下文素材管理插件。将本地媒体交给独立子代理读取，只返回文字分析，并按会话轮次归档素材。",
+  "version": "0.6.0"
 }
